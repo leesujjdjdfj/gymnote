@@ -1,0 +1,20 @@
+{
+  "cli": { "appVersionSource": "local" },
+  "build": {
+    "ios-testflight": {
+      "distribution": "store",
+      "credentialsSource": "local",
+      "ios": {
+        "image": "latest",
+        "scheme": "App",
+        "buildConfiguration": "Release",
+        "config": "capacitor-ios.yml"
+      }
+    }
+  },
+  "submit": {
+    "ios-testflight": {
+      "ios": { "ascAppId": "6843324424", "appleTeamId": "PCPG2QYN2Z" }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- EAS CLI discovers schemes only in ios/*.xcodeproj. The real workspace and build scheme are in ios/App. -->
+<Scheme version="1.7">
+  <BuildAction>
+    <BuildActionEntries>
+      <BuildActionEntry buildForArchiving="YES">
+        <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="504EC3031FED79650016851F" BuildableName="App.app" BlueprintName="App" ReferencedContainer="container:App/App.xcodeproj" />
+      </BuildActionEntry>
+    </BuildActionEntries>
+  </BuildAction>
+  <ArchiveAction buildConfiguration="Release" />
+</Scheme>

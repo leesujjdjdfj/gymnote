@@ -1,0 +1,13 @@
+"CFBundleDisplayName" = "짐노트";
+"NSLocalNetworkUsageDescription" = "연결할 때 홈 네트워크에 있는 내 서버 또는 AI 모델에 접근하는 데 사용합니다.";
+"NSCameraUsageDescription" = "헬스장 회원권 QR 코드를 스캔하고, 진행 사진이나 직접 추가한 운동을 촬영하고, 세트 자세를 확인하기 위해 카메라를 사용합니다.";
+"NSPhotoLibraryAddUsageDescription" = "운동 카드나 진행 사진 비교 이미지를 사진 앱에 저장합니다. 짐노트는 사진을 추가할 수만 있으며 보관함을 볼 수 없습니다.";
+"NSMicrophoneUsageDescription" = "운동 영상의 소리와 휴식 타이머에 사용할 음성 클립을 녹음합니다.";
+"NSHealthShareUsageDescription" = "설정에서 허용한 경우 심박수, 체중, 체지방률, 제지방량, 수면, 안정 시 심박수, 심박 변이도, 걸음 수 및 운동 활동과 칼로리 기록을 Apple 건강에서 읽습니다. 생년월일은 Apple Watch의 심박수 구간을 계산하는 데 사용합니다.";
+"NSHealthUpdateUsageDescription" = "설정에서 허용한 경우 완료한 운동과 해당 운동의 심박수 및 예상 소모 칼로리, 체중 기록을 Apple 건강에 저장합니다.";
+"NSLocationWhenInUseUsageDescription" = "헬스장 알림을 설정할 때 현재 위치를 지도에 표시합니다. 위치 정보는 이 iPhone에만 저장됩니다.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "짐노트가 닫혀 있어도 등록한 헬스장에 도착하면 알림을 보내는 데 사용합니다. iOS는 등록한 장소만 감시하며 위치 정보는 이 iPhone에만 저장됩니다.";
+"NFCReaderUsageDescription" = "태그를 탭하면 운동을 시작하거나 운동 항목을 열 수 있도록 NFC 태그에 짐노트 링크를 기록합니다.";
+"NSBluetoothAlwaysUsageDescription" = "선택한 Garmin 워치에 운동을 표시하고 워치에서 기록한 세트를 iPhone으로 가져오는 데 사용합니다.";
+"NSBluetoothPeripheralUsageDescription" = "선택한 Garmin 워치에 운동을 표시하고 워치에서 기록한 세트를 iPhone으로 가져오는 데 사용합니다.";
+"NSFaceIDUsageDescription" = "계정을 삭제하기 전에 본인 여부를 확인합니다.";

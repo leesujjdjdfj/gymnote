@@ -1,0 +1,35 @@
+build:
+  name: GymNote iOS App Store
+  steps:
+    - eas/checkout
+    - run:
+        name: Build the Capacitor iOS bundle
+        command: |
+          npm ci
+          VITE_MOBILE=1 VITE_NO_CATALOGUE_MEDIA=1 npm run build
+          node scripts/check-season-clock.mjs dist
+          cp ../LICENSE ../NOTICE.md dist/
+          npx cap sync ios
+          node scripts/check-mobile-bundle.mjs --without-catalogue-media
+    - eas/configure_ios_credentials
+    - eas/generate_gymfile_from_template:
+        inputs:
+          credentials: ${ eas.job.secrets.buildCredentials }
+          template: |
+            workspace("App/App.xcworkspace")
+            scheme("<%- SCHEME %>")
+            configuration("Release")
+            clean(<%- CLEAN %>)
+            xcargs("ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES= ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS=NO")
+            export_options({
+              method: "<%- EXPORT_METHOD %>",
+              provisioningProfiles: {<% _.forEach(PROFILES, function(profile) { %>
+                "<%- profile.BUNDLE_ID %>" => "<%- profile.UUID %>",<% }); %>
+              },
+            })
+            export_xcargs "OTHER_CODE_SIGN_FLAGS=\"--keychain <%- KEYCHAIN_PATH %>\""
+            disable_xcpretty(true)
+            buildlog_path("<%- LOGS_DIRECTORY %>")
+            output_directory("<%- OUTPUT_DIRECTORY %>")
+    - eas/run_fastlane
+    - eas/find_and_upload_build_artifacts

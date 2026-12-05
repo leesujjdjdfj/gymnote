@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "GymNote",
+    "slug": "gymnote",
+    "owner": "leesunghyen",
+    "version": "1.4.6",
+    "ios": {
+      "bundleIdentifier": "kr.gymnote.app",
+      "buildNumber": "84",
+      "appleTeamId": "PCPG2QYN2Z"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "54b679d5-9d23-4da5-891d-8b18d434085c"
+      }
+    }
+  }
+}
