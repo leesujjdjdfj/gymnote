@@ -206,6 +206,7 @@ export function searchScore(exercise, query) {
 // Node; the guard keeps this module loadable without Vite.
 const ENV = import.meta.env || {}
 export const HAS_CATALOGUE_MEDIA = ENV.VITE_NO_CATALOGUE_MEDIA !== '1'
+export const NONCOMMERCIAL_CATALOGUE_MEDIA = ENV.VITE_NONCOMMERCIAL_CATALOGUE_MEDIA === '1'
 // Under their own folder since v1.4.0: a docker-compose.yml from before then still mounts the old
 // dataset's media over img/ and gif/, and would hide the catalogue's files if they lived there.
 const IMG_BASE = ENV.VITE_IMG_BASE || 'exercise-media/still/'

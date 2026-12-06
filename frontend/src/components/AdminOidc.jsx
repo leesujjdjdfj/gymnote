@@ -1,16 +1,18 @@
 // Admin → "Sign in with your identity provider": what the server was told (OIDC_*) and what it
 // found at the provider, with a button that asks again. Renders nothing on an instance without
-// OIDC. English only, like the rest of the admin dashboard.
+// OIDC.
 import { useEffect, useState } from 'react'
 import { api } from '../lib/api.js'
 import { useStore } from '../store/useStore.js'
 import { oidcOn } from '../lib/oidc.js'
 import { Button } from './ui.jsx'
+import { dateLocale, t, useLang } from '../lib/i18n.js'
 
-const when = ts => (ts ? new Date(ts).toLocaleString() : 'never')
-const yes = v => (v ? 'on' : 'off')
+const when = ts => (ts ? new Date(ts).toLocaleString(dateLocale()) : t('Never'))
+const yes = v => (v ? t('On') : t('Off'))
 
 export default function AdminOidc() {
+  useLang()
   const config = useStore(s => s.config)
   const on = oidcOn(config)
   const [st, setSt] = useState(null)
@@ -25,35 +27,35 @@ export default function AdminOidc() {
   const ok = st && st.reachable && st.keys > 0
   const rows = st ? [
     ['Provider', st.issuer],
-    ['Client', st.clientId + (st.confidential ? ' (with a secret)' : ' (public, PKCE only)')],
+    ['Client', st.clientId + (st.confidential ? t(' (with a secret)') : t(' (public, PKCE only)'))],
     ['Redirect URI', st.redirectUri],
     ['Scopes', st.scopes.join(' ')],
     ['Groups claim', st.groupsClaim],
-    ['Who may sign up', st.allowedGroups.length ? 'members of ' + st.allowedGroups.join(', ') : st.roleRules ? 'whoever an access= rule lets in' : 'anyone your provider signs in'],
+    ['Who may sign up', st.allowedGroups.length ? t('Members of {0}', st.allowedGroups.join(', ')) : st.roleRules ? t('Users allowed by an access= rule') : t('Anyone who signs in through the provider')],
     ['Role map rules', String(st.roleRules)],
-    ['Provider only', st.only ? 'on: passkeys and passwords sign in admins only' : 'off'],
+    ['Provider only', st.only ? t('On (only admins may use passkeys or passwords)') : t('Off')],
     ['Link by verified e-mail', yes(st.linkByEmail)],
-    ['Provider logout', st.logout ? 'on' : st.logoutAsked ? 'asked for, but the provider has no end_session_endpoint' : 'off'],
+    ['Provider logout', st.logout ? t('On') : st.logoutAsked ? t('Requested, but the provider has no end_session_endpoint') : t('Off')],
     ['Signing keys', st.keys + (st.algs.length ? ' (' + st.algs.join(', ') + ')' : '')],
     ['Linked profiles', String(st.linked)],
-    ['Last good answer', when(st.lastOk)]
+    ['Last successful check', when(st.lastOk)]
   ] : []
   return <div className="card">
-    <div className="row between"><h2 style={{ margin: 0 }}>Identity provider</h2>
-      <Button size="sm" icon="reset" onClick={check} disabled={busy}>{busy ? 'Checking…' : 'Check now'}</Button></div>
+    <div className="row between"><h2 style={{ margin: 0 }}>{t('Identity provider')}</h2>
+      <Button size="sm" icon="reset" onClick={check} disabled={busy}>{busy ? t('Checking…') : t('Check now')}</Button></div>
     <div className="adm-lead">
-      {!st ? (err || 'Loading…')
-        : ok ? 'Sign-in with ' + st.label + ' is working: the provider answered and its signing keys are loaded.'
-          : 'The provider has not answered properly yet, so nobody can sign in with ' + st.label + '. The last error says why.'}
+      {!st ? (err || t('Loading…'))
+        : ok ? t('Sign-in with {0} is working. The provider responded and its signing keys are ready.', st.label)
+          : t('Sign-in with {0} is unavailable. See the last error for details.', st.label)}
     </div>
     {st && st.lastError && <div className="small" role="alert" style={{ color: 'var(--red)', marginBottom: 10 }}>
-      Last error ({when(st.lastErrorAt)}): {st.lastError}
+      {t('Last error ({0}): {1}', when(st.lastErrorAt), st.lastError)}
     </div>}
     {st && st.plainHttp && <div className="small" style={{ color: 'var(--orange)', marginBottom: 10 }}>
-      The provider is on plain http. Fine for a test, but tokens cross the network readable.
+      {t('The provider uses HTTP. Tokens are sent without encryption.')}
     </div>}
     {rows.map(([k, v]) => <div key={k} className="row between" style={{ padding: '6px 0', borderBottom: 'var(--hair) solid var(--sep)', gap: 12 }}>
-      <span className="dim small">{k}</span><span className="small" style={{ textAlign: 'end', overflowWrap: 'anywhere' }}>{v}</span>
+      <span className="dim small">{t(k)}</span><span className="small" style={{ textAlign: 'end', overflowWrap: 'anywhere' }}>{v}</span>
     </div>)}
   </div>
 }

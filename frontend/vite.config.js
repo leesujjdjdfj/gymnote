@@ -91,6 +91,9 @@ const flavor = {
     if (process.env.VITE_NO_CATALOGUE_MEDIA === '1') {
       tags.push({ tag: 'meta', attrs: { name: 'gymnote-catalogue-media', content: 'none' }, injectTo: 'head' })
     }
+    if (process.env.VITE_NONCOMMERCIAL_CATALOGUE_MEDIA === '1') {
+      tags.push({ tag: 'meta', attrs: { name: 'gymnote-catalogue-media', content: 'noncommercial' }, injectTo: 'head' })
+    }
     return { html: mobileViewport(html), tags }
   }
 }

@@ -1570,6 +1570,36 @@ function FavButton({ id }) {
   </button>
 }
 
+function ExerciseDescription({ ex }) {
+  useLang()
+  const original = descFor(ex)
+  if (!original) return null
+  const korean = getLang() === 'ko' && !isCustomEx(ex)
+  const description = korean ? descFor(ex, { translatedOnly: true }) : original
+  if (description) return <div className="exnote">{description}</div>
+  return <details className="exnote">
+    <summary>{t('View the original exercise description (English)')}</summary>
+    <p lang="en">{original}</p>
+  </details>
+}
+
+function ExerciseInstructions({ ex }) {
+  useLang()
+  const original = instrFor(ex)
+  if (!original.length) return null
+  const korean = getLang() === 'ko' && !isCustomEx(ex)
+  const steps = korean ? instrFor(ex, { translatedOnly: true }) : original
+  const list = (items, lang) => <ol className="steps-list" lang={lang}>{items.map((step, index) => <li key={index}>{step}</li>)}</ol>
+  return <>
+    <h4 className="sec">{t('How to')}{!korean && getLang() !== 'en' && !instrTranslated(ex) &&
+      <span className="dim"> · {t('instructions in English')}</span>}</h4>
+    {steps.length ? list(steps) : <details className="exnote">
+      <summary>{t('View the original exercise instructions (English)')}</summary>
+      {list(original, 'en')}
+    </details>}
+  </>
+}
+
 function ExerciseDetail({ ex, close }) {
   useLang() // the description and steps arrive in their own chunk the first time a sheet asks
   // The best and last time in the exercise's own weight unit (#657).
@@ -1605,7 +1635,7 @@ function ExerciseDetail({ ex, close }) {
     {/* Your own photo or video on a built-in exercise (#259, #534): shown instead of the animation
         or beside it, private to your account (components/OwnExerciseMedia.jsx). */}
     <OwnExerciseMedia ex={ex} />
-    {descFor(ex) && <div className="exnote">{descFor(ex)}</div>}
+    <ExerciseDescription ex={ex} />
     {/* One line of text that wraps as a sentence: as a flex row, the last session became a
         separate column beside "Best: 105 kg" once it wrapped (design review 1.4.5). */}
     {best > 0 && <div className="small ex-best"><Icon name="trophy" style={{ fontSize: 14, color: 'var(--gold-ink)' }} />{t('Best:')} <b className="accent" style={{ whiteSpace: 'nowrap' }}>{fmtWeight(best, st.unit)}</b>{last ? <span className="muted">{` · ${t('last')} ${fmtDate(last.d)}: ${last.sets.map(s => setLabel(ex.id, s, last.target, speedUnitOf(st))).join(', ')}`}</span> : ''}</div>}
@@ -1638,7 +1668,7 @@ function ExerciseDetail({ ex, close }) {
         calculator would answer "your 1RM is 23 kg" about a number that gets smaller as you get
         stronger (issue #232). Cardio has none for the same kind of reason. */}
     {!isCardio(ex) && !isAssisted(ex) && <OneRM ex={ex} />}
-    {instrFor(ex).length > 0 &&<><h4 className="sec">{t('How to')}{getLang() !== 'en' && !instrTranslated(ex) && <span className="dim" style={{ textTransform: 'none', letterSpacing: 0 }}> · {t('instructions in English')}</span>}</h4><ol className="steps-list">{instrFor(ex).map((s, i) => <li key={i}>{s}</li>)}</ol></>}
+    <ExerciseInstructions ex={ex} />
     {/* A YouTube search for the exercise, opened after the tap and only then (lib/youtube.js). A
         video link of the exercise's own stays first, in the media above. */}
     {youtubeSearchUrl(ex) && <Button variant="ghost" icon="play" style={{ marginTop: 6 }} onClick={() => openExternal(youtubeSearchUrl(ex))}>{t('Watch on YouTube')}</Button>}
@@ -1741,11 +1771,11 @@ function ExerciseHistory({ exId }) {
     </div>}
     {curveOpts.length > 1 && <Segmented className="seg-range" value={onRel ? 'bodyweight' : onE1 ? 'e1rm' : 'top'} onChange={setCurve} options={curveOpts} />}
     <div className="chart" style={{ marginTop: 8 }}>
-      <LineChart points={onRel ? rel : onE1 ? h.e1rmPoints : h.points} h={140} unit={onRel ? '% BW' : onE1 ? st.unit : unit} color="var(--blue)" ariaLabel={exerciseNameFor(ex)} />
+      <LineChart points={onRel ? rel : onE1 ? h.e1rmPoints : h.points} h={140} unit={onRel ? t('% BW') : onE1 ? st.unit : unit} color="var(--blue)" ariaLabel={exerciseNameFor(ex)} />
     </div>
     <div className="small row" style={{ margin: '6px 0 4px', gap: 5 }}>
       <Icon name="trophy" style={{ fontSize: 14, color: 'var(--gold-ink)' }} />
-      {t('Best:')} <b className="accent">{onRel ? fmtNum(relBest) + ' % BW' : fmtNum(onE1 ? e1Best : h.best) + ' ' + (onE1 ? st.unit : unit)}</b>
+      {t('Best:')} <b className="accent">{onRel ? fmtNum(relBest) + (' ' + t('% BW')) : fmtNum(onE1 ? e1Best : h.best) + ' ' + (onE1 ? st.unit : unit)}</b>
     </div>
     {onRel && <div className="small dim">{relTop ? t('Heaviest set as a share of body weight, per workout') : t('Estimated 1RM as a share of body weight, per workout')}</div>}
     {repTable.length > 0 && <RepRecords rows={repTable} unit={st.unit} assisted={isAssisted(exId)} />}
@@ -1759,7 +1789,7 @@ function ExerciseHistory({ exId }) {
         const pr = liveRecordsOn(st) && s.mode === 'reps' ? recs.some(kinds => kinds.length > 0) : s.pr
         return <div key={s.id} className="item" style={{ alignItems: 'flex-start' }}>
           <div className="grow">
-            <div className="tt">{fmtDate(s.d, true)} {pr && <span className="pr"><Icon name="trophy" />PR</span>}</div>
+            <div className="tt">{fmtDate(s.d, true)} {pr && <span className="pr"><Icon name="trophy" />{t('PR')}</span>}</div>
             <div className="ss">{s.sets.map((x, j) => <Fragment key={j}>{j > 0 && '  ·  '}{setLabel(exId, x, s.target, speedUnitOf(st))}{recs[j]?.length > 0 && <RecordBadge kinds={recs[j]} assisted={isAssisted(exId)} />}</Fragment>)}</div>
             {tail(s) && <div className="small dim" style={{ marginTop: 3 }}>{tail(s)}</div>}
           </div>
@@ -2869,7 +2899,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
         return <span key={tg.key} className={'tag' + (tg.acc ? ' acc' : '')}>{tg.icon && <Icon name={tg.icon} />}{tg.label}</span>
       })}
     </div>
-    {descFor(ex) && <div className="exnote">{descFor(ex)}</div>}
+    <ExerciseDescription ex={ex} />
     <div style={{ marginBottom: 14 }}>
       <Segmented className="seg-range" value={mode} onChange={setMode}
         options={[...(cardioEx ? [{ value: 'cardio', label: t('Cardio') }] : []), { value: 'reps', label: t('Reps') }, { value: 'time', label: t('Time') }, { value: 'distance', label: t('Distance') }]} />
@@ -3762,7 +3792,7 @@ function WorkoutDetail({ w, close, again }) {
     // (.tap-main), and the picture is its own button above it for the exercise's details.
     return <div key={i} className="row wd-ex tap-host" style={{ alignItems: 'flex-start' }}>
       {ex && <button type="button" className="wd-thumb" aria-label={nameIn(exerciseNameText(ex), t('Details'))} aria-haspopup="dialog" onClick={() => exerciseDetailSheet(ex)}><Thumb ex={ex} /></button>}
-      <button type="button" className="grow item-open tap-main" aria-haspopup="dialog" onClick={() => exerciseHistorySheet(e.id)}><span className={`tt ${exerciseNameClass(ex)}`} style={{ fontWeight: 600 }}>{nameOf(e)} {w.prs && w.prs.includes(e.id) && <span className="pr"><Icon name="trophy" />PR</span>}</span>
+      <button type="button" className="grow item-open tap-main" aria-haspopup="dialog" onClick={() => exerciseHistorySheet(e.id)}><span className={`tt ${exerciseNameClass(ex)}`} style={{ fontWeight: 600 }}>{nameOf(e)} {w.prs && w.prs.includes(e.id) && <span className="pr"><Icon name="trophy" />{t('PR')}</span>}</span>
         {/* An exercise in a unit of its own (#657) reads in it, and says which. */}
         <span className="ss">{detailSets(e)}{exUnitTag(st, e.id)}</span>
         {times[i] > 0 && <span className="small dim" style={{ marginTop: 3 }}>
@@ -4063,7 +4093,7 @@ export function WorkoutRow({ w, onClick, tour }) {
       <div className="ss">{[fmtDate(w.d, true), ...durPart(w.end - w.start), tn('{0} set', '{0} sets', setsDone(w)), fmtVol(sessionVolume(w, st), st.unit)].join(' · ')}</div>
       {gym && <div className="ss wrow-gym"><Icon name="house" />{gym}</div>}</div>
     {mediaN > 0 && <span className="wrow-media" title={tn('{0} photo or video', '{0} photos or videos', mediaN)} aria-label={tn('{0} photo or video', '{0} photos or videos', mediaN)}><Icon name="image" />{mediaN}</span>}
-    {w.prs && w.prs.length > 0 && <span className="pr"><Icon name="trophy" />{w.prs.length} PR</span>}
+    {w.prs && w.prs.length > 0 && <span className="pr"><Icon name="trophy" />{t('PRs: {0}', w.prs.length)}</span>}
     <Icon name="chevronRight" className="chev" />
   </div>
 }

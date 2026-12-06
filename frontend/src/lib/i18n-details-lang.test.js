@@ -8,6 +8,18 @@ import * as core from './i18n-core.js'
 const ex = { id: '9999', st: [] }
 
 describe('a language switch while the details load', () => {
+  it('keeps untranslated catalogue copy out of the Korean view without losing the original', () => {
+    core._setLangState('ko', {}, { 9998: ['들어 올리세요.'] }, null, false, false)
+    core._setDetails({ 9999: ['Lift.'] }, { 9999: 'A lift.' }, { 9998: '들어 올리는 운동이에요.' }, 'ko')
+    const translatedOnly = { translatedOnly: true }
+    expect(core.descFor(ex, translatedOnly)).toBe('')
+    expect(core.instrFor(ex, translatedOnly)).toEqual([])
+    expect(core.descFor(ex)).toBe('A lift.')
+    expect(core.instrFor(ex)).toEqual(['Lift.'])
+    expect(core.descFor({ id: '9998' }, translatedOnly)).toBe('들어 올리는 운동이에요.')
+    expect(core.instrFor({ id: '9998' }, translatedOnly)).toEqual(['들어 올리세요.'])
+  })
+
   it('keeps the descriptions of one language from landing under another', () => {
     core._setLangState('de', {}, null, null, true, false)
     expect(core._setDetails({ 9999: ['Lift.'] }, { 9999: 'A lift.' }, { 9999: 'Ein Heben.' }, 'de')).toBe(true)

@@ -6,11 +6,15 @@ build:
         name: Build the Capacitor iOS bundle
         command: |
           npm ci
-          VITE_MOBILE=1 VITE_NO_CATALOGUE_MEDIA=1 npm run build
-          node scripts/check-season-clock.mjs dist
-          cp ../LICENSE ../NOTICE.md dist/
-          npx cap sync ios
-          node scripts/check-mobile-bundle.mjs --without-catalogue-media
+          if [ "${GYMNOTE_NONCOMMERCIAL_BUILD:-0}" = "1" ]; then
+            npm run build:ios:noncommercial -- --sync
+          else
+            VITE_MOBILE=1 VITE_NO_CATALOGUE_MEDIA=1 npm run build
+            node scripts/check-season-clock.mjs dist
+            cp ../LICENSE ../NOTICE.md dist/
+            npx cap sync ios
+            node scripts/check-mobile-bundle.mjs --without-catalogue-media
+          fi
     - eas/configure_ios_credentials
     - eas/generate_gymfile_from_template:
         inputs:

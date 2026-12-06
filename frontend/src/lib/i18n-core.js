@@ -182,9 +182,10 @@ export function _detailsFailed(retryMs = 20000) {
 
 // Instructions for an exercise in the current language (English steps as fallback). `st` on the
 // exercise itself still wins over nothing: a custom exercise or an older plan file carries its own.
-export const instrFor = ex => {
+export const instrFor = (ex, { translatedOnly = false } = {}) => {
   const own = instr && instr[ex.id]
   if (own) return own
+  if (translatedOnly) return []
   if (!enInstr) askDetails()
   return (enInstr && enInstr[ex.id]) || ex.st || []
 }
@@ -194,10 +195,11 @@ export const instrTranslated = ex => !!(instr && ex && instr[ex.id])
 
 // A sentence or two on what the exercise is, in the current language when someone has written
 // it, otherwise in English. Empty for exercises nobody has described yet and for custom ones.
-export const descFor = ex => {
+export const descFor = (ex, { translatedOnly = false } = {}) => {
   if (!ex) return ''
   const own = descs && descs[ex.id]
   if (own) return own
+  if (translatedOnly) return ''
   if (!enDescs) askDetails()
   return (enDescs && enDescs[ex.id]) || ex.desc || ''
 }

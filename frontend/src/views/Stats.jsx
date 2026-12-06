@@ -1043,7 +1043,7 @@ export default function Stats() {
             : onSets
             ? <LineChart points={perSetChart.anchors} series={perSetChart.series} h={150} unit={perSet.metric === 'reps' ? t('reps') : XS.unit} ariaLabel={exChartName} />
             : onRel
-            ? <LineChart points={relChartPts} h={150} unit="% BW" ariaLabel={exChartName} />
+            ? <LineChart points={relChartPts} h={150} unit={t('% BW')} ariaLabel={exChartName} />
             : onMax
             ? <LineChart points={maxChartPts} h={150} unit={t('reps')} ariaLabel={exChartName} />
             : onEff
@@ -1053,7 +1053,7 @@ export default function Stats() {
         {exLegend && <ChartLegend className="ex-legend" items={perSetChart.ns.map(n => ({ key: n, mark: 'dot', color: SET_COLORS[n - 1], label: t('Set {0}', n) }))} />}
         <div className="small ex-cap">
           <span className="dim">{onSets ? (perSet.metric === 'reps' ? t('Reps in each working set, one line per set number') : t('Estimated 1RM of each working set, one line per set number')) : onRel ? (relUsed === 'top' ? t('Heaviest set as a share of body weight, per workout') : t('Estimated 1RM as a share of body weight, per workout')) : onMax ? t('Most reps in a Max set per workout') : onEff ? t('Average effort per workout') : onE1 ? t('Estimated 1RM per workout') : curCardio ? t('Top speed per workout') : curTimed ? t('Longest hold per workout') : repsOnly ? t('Most reps in a set per workout') : t('Best set weight per workout')}</span>
-          {onRel ? <> · {t('Best:')}{' '}<b>{fmtNum(Math.max(0, ...relPts.map(p => p.y * 100)))} % BW</b></>
+          {onRel ? <> · {t('Best:')}{' '}<b>{fmtNum(Math.max(0, ...relPts.map(p => p.y * 100)))} {t('% BW')}</b></>
             : onMax ? <> · {t('Best:')}{' '}<b>{maxBest} {t('reps')}</b></>
             : onEff || onSets ? '' : <> · {t('Best:')}{' '}<b>{fmtNum(onE1 ? e1Best.est : exBest)} {onE1 ? XS.unit : exUnit}</b></>}
         </div>

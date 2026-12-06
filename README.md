@@ -2,7 +2,11 @@
 
 This repository provides the corresponding source for GymNote iOS. It is based on [openGym](https://github.com/DuarteSantos8/openGym/tree/97f0c91925106f505838e22e7cdc9ce49a323deb), copyright © 2026 Duarte Santos. GymNote modifications published on 2026-12-05 include Korean-first onboarding, Astryx home components, GymNote branding and icon, and the media-free iOS distribution build.
 
-The [iOS 1.4.6 (84) source tag](https://github.com/leesujjdjdfj/gymnote/tree/ios-1.4.6-84) includes the source, native project and build configuration for that version. Code is licensed under the [GNU AGPL](LICENSE), with third-party notices in [NOTICE.md](NOTICE.md). The GymNote build omits the Gym Visual catalogue images and videos. See the [iOS build recipe](frontend/.eas/build/capacitor-ios.yml) for the exact build steps. Run them from `frontend` on a Mac with Xcode and CocoaPods for a local build. Distribution signing requires your own App Store provisioning profile and Apple Distribution credential.
+The [iOS 1.4.6 (85) source tag](https://github.com/leesujjdjdfj/gymnote/tree/ios-1.4.6-85) contains the source and build recipe for the non-commercial TestFlight build. The [build 84 tag](https://github.com/leesujjdjdfj/gymnote/tree/ios-1.4.6-84) is the earlier media-free release. Code is licensed under the [GNU AGPL](LICENSE), with third-party notices in [NOTICE.md](NOTICE.md). Distribution signing requires Xcode, CocoaPods, an App Store provisioning profile, and an Apple Distribution credential.
+
+## 비상업용 iOS 빌드 준비
+
+비상업용 빌드를 재현하려면 [이 앱의 기반인 openGym 커밋](https://github.com/DuarteSantos8/openGym/tree/97f0c91925106f505838e22e7cdc9ce49a323deb/catalogue/media)의 `catalogue/media/still`과 `catalogue/media/clip`을 같은 경로에 원본 그대로 준비합니다. `frontend`에서 `npm run build:ios:noncommercial`을 실행하면 180px 이미지와 MP4를 저작권 고지와 함께 iOS 프로젝트에 복사합니다. macOS에서 네이티브 의존성도 동기화하려면 `-- --sync`를 붙이세요. [원본 미디어 사용 조건](NOTICE.md#exercise-media-stills-and-animations)
 
 ## Upstream openGym documentation
 

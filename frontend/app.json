@@ -6,7 +6,7 @@
     "version": "1.4.6",
     "ios": {
       "bundleIdentifier": "kr.gymnote.app",
-      "buildNumber": "84",
+      "buildNumber": "85",
       "appleTeamId": "PCPG2QYN2Z"
     },
     "extra": {

@@ -56,12 +56,14 @@ export function checkMobileMedia(root, exdb) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2)
   const withoutCatalogueMedia = args.includes('--without-catalogue-media')
-  const root = resolve(args.find(arg => arg !== '--without-catalogue-media') || join(dirname(fileURLToPath(import.meta.url)), '..'))
-  const copies = withoutCatalogueMedia ? ['dist', 'ios/App/App/public'] : COPIES.filter(rel => rel === 'dist' || existsSync(join(root, rel)))
-  const problems = withoutCatalogueMedia
-    ? copies.flatMap(rel => checkCopy(join(root, rel), { withoutCatalogueMedia }))
-    : checkMobileBundle(root)
-  if (!problems.length && !withoutCatalogueMedia) problems.push(...checkMobileMedia(root, await loadCatalogue()))
+  const iosOnly = withoutCatalogueMedia || args.includes('--ios-only')
+  const root = resolve(args.find(arg => !arg.startsWith('--')) || join(dirname(fileURLToPath(import.meta.url)), '..'))
+  const copies = iosOnly ? ['dist', 'ios/App/App/public'] : COPIES.filter(rel => rel === 'dist' || existsSync(join(root, rel)))
+  const problems = copies.flatMap(rel => checkCopy(join(root, rel), { withoutCatalogueMedia }))
+  if (!problems.length && !withoutCatalogueMedia) {
+    const catalogue = await loadCatalogue()
+    problems.push(...copies.flatMap(rel => checkAppMedia(join(root, rel), catalogue)))
+  }
   if (problems.length) {
     for (const p of problems) console.error('✗ ' + p)
     process.exit(1)

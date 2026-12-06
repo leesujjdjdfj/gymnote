@@ -1,6 +1,10 @@
 {
   "cli": { "appVersionSource": "local" },
   "build": {
+    "ios-testflight-noncommercial": {
+      "extends": "ios-testflight",
+      "env": { "GYMNOTE_NONCOMMERCIAL_BUILD": "1", "APP_BUILD": "85" }
+    },
     "ios-testflight": {
       "distribution": "store",
       "credentialsSource": "local",

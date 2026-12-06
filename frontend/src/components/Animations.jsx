@@ -7,7 +7,7 @@ import { t } from '../lib/i18n.js'
 import { MOBILE } from '../lib/mobile.js'
 import { getChannel } from '../lib/channel.js'
 import { platformNow } from '../lib/platform-now.js'
-import { HAS_CATALOGUE_MEDIA, gifSrc, figureOf } from '../lib/exercises.js'
+import { HAS_CATALOGUE_MEDIA, NONCOMMERCIAL_CATALOGUE_MEDIA, gifSrc, figureOf } from '../lib/exercises.js'
 import { fmtMB } from '../lib/media-limits.js'
 import { BUILTIN_PX, packId, parsePackId, wantedQuality, clipSources } from '../lib/anim-quality.js'
 import { subscribe, getState, installedBases, deviceInfo, refresh, ensureWanted, writePrefs, download, remove, downloadBytes, diagnose, offeredQualities, targetPack, ALL_PACKS, offerFor, networkInfo } from '../lib/anim-packs.js'
@@ -26,7 +26,7 @@ export function useAnimSources(ex, figure) {
   const packs = useAnimPacks()
   if (!HAS_CATALOGUE_MEDIA) return { still: false, sources: [] }
   const builtin = ex?.gif ? gifSrc(ex, figure) : null
-  if (!MOBILE) return { still: false, sources: builtin ? [builtin] : [] }
+  if (!MOBILE || NONCOMMERCIAL_CATALOGUE_MEDIA) return { still: false, sources: builtin ? [builtin] : [] }
   const choice = packs.available ? packs.prefs.choice : (packs.prefs.choice === 'still' ? 'still' : 'builtin')
   return clipSources({ ex, figure, choice, device: deviceInfo(), installed: installedBases(packs), builtin })
 }
@@ -34,8 +34,8 @@ export function useAnimSources(ex, figure) {
 /** Shell: what the device has, once, and the pack the choice wants for the figure shown. */
 export function useAnimPacksBoot() {
   const figure = useStore(s => figureOf(s.S))
-  useEffect(() => { if (MOBILE) refresh().then(() => ensureWanted(figure)).catch(() => {}) }, [])
-  useEffect(() => { if (MOBILE && getState().checked) ensureWanted(figure) }, [figure])
+  useEffect(() => { if (MOBILE && HAS_CATALOGUE_MEDIA && !NONCOMMERCIAL_CATALOGUE_MEDIA) refresh().then(() => ensureWanted(figure)).catch(() => {}) }, [])
+  useEffect(() => { if (MOBILE && HAS_CATALOGUE_MEDIA && !NONCOMMERCIAL_CATALOGUE_MEDIA && getState().checked) ensureWanted(figure) }, [figure])
 }
 
 /**
@@ -47,7 +47,7 @@ export function useAnimOffer(ready) {
   const figure = useStore(s => figureOf(s.S))
   const asked = useRef(false)
   useEffect(() => {
-    if (!MOBILE || !ready || asked.current) return
+    if (!MOBILE || !HAS_CATALOGUE_MEDIA || NONCOMMERCIAL_CATALOGUE_MEDIA || !ready || asked.current) return
     let alive = true
     const t0 = setTimeout(async () => {
       try {
@@ -103,7 +103,7 @@ export function choiceLabel(choice, packs = getState(), figure = 'male') {
 export function AnimationQualityRow() {
   const packs = useAnimPacks()
   const figure = useStore(s => figureOf(s.S))
-  if (!MOBILE || !HAS_CATALOGUE_MEDIA) return null
+  if (!MOBILE || !HAS_CATALOGUE_MEDIA || NONCOMMERCIAL_CATALOGUE_MEDIA) return null
   return <Row icon="image" iconTint="var(--indigo)" title={t('Animation quality')} value={choiceLabel(packs.prefs.choice, packs, figure)} accessory="chevron"
     onClick={() => useUI.getState().openSheet(close => <AnimationQualitySheet close={close} />)} />
 }
@@ -126,8 +126,7 @@ function packLine(p, id) {
 }
 
 // TestFlight builds (or the title tapped five times): what the native side knows about each pack
-// and whether its sample drawing loads, for a screenshot when a download does not show. Not
-// translated on purpose: it is for the person fixing it.
+// and whether its sample drawing loads, for a screenshot when a download does not show.
 function PackDetails({ figure }) {
   const [rows, setRows] = useState(null)
   const run = async () => {
@@ -136,8 +135,8 @@ function PackDetails({ figure }) {
     const out = []
     for (const id of ids) { out.push(await diagnose(id)); setRows([...out]) }
   }
-  return <Section title="Details">
-    <Row icon="info" title="Check the packs" subtitle="State, where they are read from, a sample drawing" accessory="chevron" onClick={run} />
+  return <Section title={t('Details')}>
+    <Row icon="info" title={t('Check the animation packs')} subtitle={t('See the download status, storage location, and a sample.')} accessory="chevron" onClick={run} />
     {rows && <pre className="small dim" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-all', userSelect: 'text', padding: '8px 12px', margin: 0 }}>
       {rows.length ? rows.map(r => JSON.stringify(r, null, 1)).join('\n\n') : '…'}
     </pre>}
