@@ -1,0 +1,156 @@
+name: Sign GymNote 85 for internal testing
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: gymnote-testflight-85
+  cancel-in-progress: false
+jobs:
+  sign:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ios-1.4.6-85
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Prepare the unchanged 180px media and build the app
+        shell: bash
+        working-directory: frontend
+        env:
+          APP_BUILD: '85'
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '6104acdd5e9168b92482858d1c5720eeb9add407'
+          xcodebuild -version
+          media="$RUNNER_TEMP/opengym-media"
+          git init --quiet "$media"
+          git -C "$media" remote add origin https://github.com/DuarteSantos8/openGym.git
+          git -C "$media" sparse-checkout set catalogue/media
+          git -C "$media" fetch --quiet --depth 1 --filter=blob:none origin 97f0c91925106f505838e22e7cdc9ce49a323deb
+          git -C "$media" checkout --quiet --detach FETCH_HEAD
+          test "$(git -C "$media" rev-parse HEAD)" = '97f0c91925106f505838e22e7cdc9ce49a323deb'
+          cmp "$media/catalogue/media/NOTICE.md" ../catalogue/media/NOTICE.md
+          mv "$media/catalogue/media/still" "$media/catalogue/media/clip" ../catalogue/media/
+          npm ci
+          npm run build:ios:noncommercial -- --sync
+      - name: Archive with the GymNote distribution identity
+        shell: bash
+        working-directory: frontend
+        env:
+          SIGN_CERT: ${{ secrets.GYMNOTE_85_SIGN_CERT }}
+          SIGN_PASS: ${{ secrets.GYMNOTE_85_SIGN_PASS }}
+          SIGN_PROFILE: ${{ secrets.GYMNOTE_85_SIGN_PROFILE }}
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$RUNNER_TEMP/gymnote-sign"
+          mkdir -p "$work"
+          cert="$work/distribution.p12"
+          profile="$work/gymnote.mobileprovision"
+          keychain="$work/signing.keychain-db"
+          keypass="$(openssl rand -hex 24)"
+          trap 'security delete-keychain "$keychain" || true; rm -f "$cert" "$profile"' EXIT
+          printf '%s' "$SIGN_CERT" | base64 -D > "$cert"
+          printf '%s' "$SIGN_PROFILE" | base64 -D > "$profile"
+          security create-keychain -p "$keypass" "$keychain"
+          security set-keychain-settings -lut 7200 "$keychain"
+          security unlock-keychain -p "$keypass" "$keychain"
+          security import "$cert" -k "$keychain" -P "$SIGN_PASS" -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keypass" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain"
+          security cms -D -i "$profile" > "$work/profile.plist"
+          python3 - "$work" <<'PY'
+          from pathlib import Path
+          import plistlib, sys
+          work = Path(sys.argv[1])
+          profile = plistlib.loads((work / 'profile.plist').read_bytes())
+          assert profile['Entitlements']['application-identifier'] == 'PCPG2QYN2Z.kr.gymnote.app'
+          assert not profile['Entitlements'].get('get-task-allow', False)
+          (work / 'uuid').write_text(profile['UUID'])
+          (work / 'profile-name').write_text(profile['Name'])
+          opts = dict(method='app-store-connect', teamID='PCPG2QYN2Z', signingStyle='manual',
+                      signingCertificate='Apple Distribution', provisioningProfiles={'kr.gymnote.app': profile['Name']},
+                      manageAppVersionAndBuildNumber=False, uploadSymbols=False)
+          (work / 'export.plist').write_bytes(plistlib.dumps(opts))
+          PY
+          mkdir -p "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" "$HOME/Library/MobileDevice/Provisioning Profiles"
+          profile_file="$(cat "$work/uuid").mobileprovision"
+          cp "$profile" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/$profile_file"
+          cp "$profile" "$HOME/Library/MobileDevice/Provisioning Profiles/$profile_file"
+          ruby -r xcodeproj - "$work/profile-name" <<'RUBY'
+          project = Xcodeproj::Project.open('ios/App/App.xcodeproj')
+          target = project.targets.find { |item| item.name == 'App' }
+          abort 'Missing App target' unless target
+          config = target.build_configurations.find { |item| item.name == 'Release' }
+          abort 'Missing Release configuration' unless config
+          config.build_settings.merge!(
+            'CODE_SIGN_STYLE' => 'Manual',
+            'CODE_SIGN_IDENTITY' => 'Apple Distribution',
+            'DEVELOPMENT_TEAM' => 'PCPG2QYN2Z',
+            'PROVISIONING_PROFILE_SPECIFIER' => File.read(ARGV[0]).strip,
+            'ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES' => '',
+            'ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS' => 'NO'
+          )
+          project.save
+          RUBY
+          log="$work/xcode.log"
+          if ! xcodebuild archive -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$work/GymNote.xcarchive" >"$log" 2>&1; then
+            grep -E '(error:|ARCHIVE FAILED|warning:.*provision)' "$log" | tail -45 || true
+            exit 1
+          fi
+          echo 'Xcode archive succeeded'
+          xcodebuild -exportArchive -archivePath "$work/GymNote.xcarchive" -exportOptionsPlist "$work/export.plist" -exportPath "$work/export"
+          codesign --verify --deep --strict --verbose=1 "$work/GymNote.xcarchive/Products/Applications/App.app"
+      - name: Check version, media and Korean copy in the signed IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/gymnote-sign/export" <<'PY'
+          import hashlib, pathlib, plistlib, re, sys, zipfile
+          ipa, = pathlib.Path(sys.argv[1]).glob('*.ipa')
+          with zipfile.ZipFile(ipa) as z:
+              paths = z.namelist()
+              plist, = [p for p in paths if re.fullmatch(r'Payload/[^/]+\.app/Info.plist', p)]
+              base = plist.removesuffix('Info.plist')
+              info = plistlib.loads(z.read(plist))
+              assert (info['CFBundleIdentifier'], info['CFBundleShortVersionString'], info['CFBundleVersion']) == ('kr.gymnote.app', '1.4.6', '85')
+              assert info['CFBundleIcons']['CFBundlePrimaryIcon']['CFBundleIconName'] == 'AppIcon'
+              html = z.read(base + 'public/index.html')
+              assert b'name="gymnote-catalogue-media" content="noncommercial"' in html
+              for kind, ext in [('still', '.webp'), ('clip', '.mp4')]:
+                  source = pathlib.Path('catalogue/media') / kind
+                  prefix = base + 'public/exercise-media/' + kind + '/'
+                  assets = {p[len(prefix):]: p for p in paths if p.startswith(prefix) and p.endswith(ext)}
+                  assert len(assets) == 6554
+                  for filename, entry in assets.items():
+                      assert hashlib.sha256(z.read(entry)).digest() == hashlib.sha256((source / filename).read_bytes()).digest()
+                  print(kind, len(assets), 'unchanged assets')
+              for filename in ['LICENSE', 'NOTICE.md', 'exercise-media/NOTICE.md']:
+                  assert z.read(base + 'public/' + filename).strip()
+              korean = '기록 보호 안 함'.encode()
+              assert any(korean in z.read(p) for p in paths if p.startswith(base + 'public/assets/') and p.endswith('.js'))
+          print('Verified GymNote 1.4.6 (85)')
+          PY
+      - name: Encrypt the IPA for local TestFlight submission
+        shell: bash
+        env:
+          ARCHIVE_PASS: ${{ secrets.GYMNOTE_85_ARCHIVE_PASS }}
+        run: |
+          set -euo pipefail
+          export_dir="$RUNNER_TEMP/gymnote-sign/export"
+          ipa=("$export_dir"/*.ipa)
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:ARCHIVE_PASS -in "${ipa[0]}" -out "$RUNNER_TEMP/GymNote-85.ipa.enc"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gymnote-85-encrypted-ipa
+          path: ${{ runner.temp }}/GymNote-85.ipa.enc
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+
