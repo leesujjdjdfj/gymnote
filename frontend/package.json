@@ -21,7 +21,7 @@
     "@aparajita/capacitor-secure-storage": "^8.0.1",
     "@astryxdesign/core": "0.7.17",
     "@astryxdesign/theme-neutral": "0.7.17",
-    "@capacitor-mlkit/barcode-scanning": "^8.2.1",
+    "@capacitor-mlkit/barcode-scanning": "^8.2.2",
     "@capacitor/app": "^8.0.0",
     "@capacitor/core": "^8.5.3",
     "@capacitor/filesystem": "^8.1.5",
@@ -34,21 +34,21 @@
     "lean-qr": "^2.7.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.4",
-    "zustand": "^5.0.15"
+    "react-router-dom": "^7.18.7",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@astryxdesign/cli": "0.7.17",
     "@capacitor/android": "^8.5.3",
     "@capacitor/cli": "^8.5.3",
     "@capacitor/ios": "^8.5.3",
-    "@vitejs/plugin-react": "^6.1.2",
+    "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "^4.1.12",
-    "fast-check": "^4.10.2",
+    "fast-check": "^4.11.0",
     "happy-dom": "^20.14.6",
     "linkedom": "^0.18.13",
     "typescript": "7.0.2",
-    "vite": "^8.3.4",
+    "vite": "^8.4.1",
     "vitest": "^4.1.12"
   }
 }
